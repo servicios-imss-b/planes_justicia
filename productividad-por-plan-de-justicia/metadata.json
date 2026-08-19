@@ -1,6 +1,0 @@
-{
-  "name": "Productividad por Plan de Justicia",
-  "description": "Dashboard institucional interactivo de análisis de indicadores de productividad hospitalaria para IMSS-BIENESTAR.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
