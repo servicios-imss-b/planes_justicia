@@ -24,6 +24,33 @@ interface CluesResponse {
 }
 
 const API_URL = '/api/clues';
+const IS_STATIC_SITE = (
+  window.location.hostname.endsWith('github.io')
+  || window.location.pathname.includes('/site/')
+);
+
+interface StaticCluesEntity {
+  cutoffDate: string | null;
+  charts: Record<string, { advance: number[]; total: number[] }>;
+}
+
+interface StaticCluesData {
+  choices: CluesChoice[];
+  entities: Record<string, StaticCluesEntity>;
+}
+
+let staticDataPromise: Promise<StaticCluesData> | null = null;
+
+function loadStaticData() {
+  if (!staticDataPromise) {
+    staticDataPromise = fetch(new URL('data/clues-productivity.json', document.baseURI))
+      .then((response) => {
+        if (!response.ok) throw new Error('No fue posible cargar los datos estáticos CLUES');
+        return response.json() as Promise<StaticCluesData>;
+      });
+  }
+  return staticDataPromise;
+}
 
 const CHART_CONFIG = {
   consulta_general: ['Consulta general', 'Consultas de medicina general y primer nivel', 'consultas'],
@@ -82,12 +109,40 @@ function stacked(series: CluesSeries | undefined, key: keyof typeof CHART_CONFIG
 }
 
 export async function loadCluesChoices(): Promise<CluesChoice[]> {
+  if (IS_STATIC_SITE) {
+    return (await loadStaticData()).choices;
+  }
   const response = await fetch(`${API_URL}/choices`);
   if (!response.ok) throw new Error('No fue posible cargar el catálogo CLUES');
   return response.json();
 }
 
 export async function loadCluesEntity(choice: CluesChoice, signal?: AbortSignal): Promise<JusticePlanInfo> {
+  if (IS_STATIC_SITE) {
+    const entity = (await loadStaticData()).entities[choice.value];
+    if (!entity) throw new Error(`No se encontraron datos para ${choice.value}`);
+    const series = Object.fromEntries(
+      Object.entries(entity.charts).map(([key, chart]) => [key, {
+        key,
+        titulo: CHART_CONFIG[key as keyof typeof CHART_CONFIG]?.[0] || key,
+        series: [2024, 2025, 2026].map((year, index) => ({
+          anio: year,
+          avance: chart.advance[index] || 0,
+          total: chart.total[index] || 0,
+        })),
+      }]),
+    );
+    return {
+      id: choice.value,
+      planName: choice.label,
+      shortTitle: choice.label,
+      lastUpdated: entity.cutoffDate ? `Corte: ${entity.cutoffDate}` : 'Sin fecha de corte',
+      chart1: stacked(series.consulta_general, 'consulta_general'),
+      chart2: stacked(series.consulta_especialidad, 'consulta_especialidad'),
+      chart3: stacked(series.procedimientos_qx, 'procedimientos_qx'),
+      chart4: stacked(series.egresos, 'egresos'),
+    };
+  }
   const response = await fetch(`${API_URL}/consulta?clues=${encodeURIComponent(choice.value)}`, { signal });
   if (!response.ok) throw new Error(`No fue posible consultar ${choice.value}`);
   const data = await response.json() as CluesResponse;
