@@ -4,8 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build",
+    "prepare:pptx": "python scripts/prepare_pptx_runtime.py",
+    "dev": "npm run prepare:pptx && vite --port=3000 --host=0.0.0.0",
+    "build": "npm run prepare:pptx && vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"

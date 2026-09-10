@@ -27,13 +27,7 @@ NATIONAL_NAME = "NACIONAL-PLANES DE JUSTICIA"
 CLUES_SERVICES_PATH = Path(__file__).parent / "python-clues" / "services.py"
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:8502",
-        "http://127.0.0.1:8502",
-        "https://servicios-imss-b.github.io",
-    ],
+    allow_origins=["http://localhost:8502", "http://127.0.0.1:8502"],
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )

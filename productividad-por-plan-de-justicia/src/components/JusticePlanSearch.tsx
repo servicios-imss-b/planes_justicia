@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, Compass, ChevronDown, Check } from 'lucide-react';
+import { Search, Compass, ChevronDown, Check, Sparkles, MapPin } from 'lucide-react';
 import { JusticePlanInfo } from '../types';
 
 interface JusticePlanSearchProps {
@@ -9,6 +9,9 @@ interface JusticePlanSearchProps {
   allPlans: Record<string, JusticePlanInfo>;
   searchTerm: string;
   onSearchChange: (term: string) => void;
+  activeRegion?: string;
+  onRegionChange?: (region: string) => void;
+  regions?: string[];
   label?: string;
   helperText?: string;
   placeholder?: string;
@@ -23,9 +26,12 @@ export const JusticePlanSearch: React.FC<JusticePlanSearchProps> = ({
   allPlans,
   searchTerm,
   onSearchChange,
+  activeRegion = '',
+  onRegionChange = (_region: string) => undefined,
+  regions = [],
   label = 'Plan de Justicia:',
   helperText = 'Selecciona o busca un plan',
-  placeholder = 'Buscar por Plan de Justicia...',
+  placeholder = 'Buscar por Plan de Justicia, pueblo indígena o estado...',
   activeLabel = 'Plan Activo',
   emptyText = 'No se encontraron Planes de Justicia',
 }) => {
@@ -48,16 +54,16 @@ export const JusticePlanSearch: React.FC<JusticePlanSearchProps> = ({
       <div className="max-w-7xl mx-auto space-y-4">
         
         {/* Top Search Controls */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+        <div className="flex flex-col gap-3.5">
           
           {/* Label and Search Autocomplete */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 max-w-3xl">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full">
             <div className="flex items-center gap-2 shrink-0">
               <div className="w-8 h-8 rounded-lg bg-[#002F2A]/10 text-[#002F2A] flex items-center justify-center">
                 <Compass className="w-4 h-4 text-[#A57F2C]" />
               </div>
               <div>
-                <label htmlFor="productivity-search-input" className="text-sm font-bold text-gray-900 tracking-tight block">
+                <label htmlFor="justice-plan-search-input" className="text-sm font-bold text-gray-900 tracking-tight block">
                   {label}
                 </label>
                 <span className="text-[11px] text-gray-500 hidden sm:inline">{helperText}</span>
@@ -69,7 +75,7 @@ export const JusticePlanSearch: React.FC<JusticePlanSearchProps> = ({
               <div className="relative">
                 <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  id="productivity-search-input"
+                  id="justice-plan-search-input"
                   type="text"
                   placeholder={placeholder}
                   value={searchTerm}
@@ -93,9 +99,9 @@ export const JusticePlanSearch: React.FC<JusticePlanSearchProps> = ({
               {isOpen && (
                 <div className="absolute z-50 mt-1.5 w-full bg-white rounded-xl shadow-2xl border border-gray-200 max-h-80 overflow-y-auto divide-y divide-gray-100 py-1.5 animate-in fade-in zoom-in-95 duration-150">
                   {filteredPlans.length > 0 ? (
-                    filteredPlans.slice(0, 100).map((name) => {
+                    filteredPlans.map((name) => {
                       const plan = allPlans[name];
-                      const isSelected = selectedPlan.id === name;
+                      const isSelected = selectedPlan.planName === name;
                       return (
                         <button
                           key={name}
@@ -114,8 +120,16 @@ export const JusticePlanSearch: React.FC<JusticePlanSearchProps> = ({
                           <div className="space-y-0.5 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-bold text-sm text-gray-900">{plan.shortTitle}</span>
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-semibold">
+                                {plan.region}
+                              </span>
                             </div>
-                            <p className="text-[11px] text-gray-500 line-clamp-1 font-normal">{name}</p>
+                            <p className="text-[11px] text-gray-500 line-clamp-1 font-normal">
+                              {plan.targetPeoples}
+                            </p>
+                            {plan.statesCovered?.length ? (
+                              <div className="text-[10px] text-gray-400">Entidad: {plan.statesCovered.join(', ')}</div>
+                            ) : null}
                           </div>
 
                           {isSelected && (
@@ -136,10 +150,31 @@ export const JusticePlanSearch: React.FC<JusticePlanSearchProps> = ({
             </div>
           </div>
 
+          {/* Quick Region Selector */}
+          {regions.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+            <span className="text-[11px] font-semibold text-gray-400 shrink-0 mr-1">Región:</span>
+            {regions.map((reg) => (
+              <button
+                key={reg}
+                type="button"
+                onClick={() => onRegionChange(reg)}
+                className={`text-xs px-3 py-1.5 rounded-full whitespace-nowrap font-semibold transition-all cursor-pointer ${
+                  activeRegion === reg
+                    ? 'bg-[#002F2A] text-white shadow-xs'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200/90'
+                }`}
+              >
+                {reg}
+              </button>
+            ))}
+          </div>
+          )}
+
         </div>
 
         {/* Selected Plan Details Card */}
-        <div className="bg-gradient-to-br from-[#FAF8F5] via-white to-[#F6F2EB] border border-[#E8DFC8] rounded-2xl p-4 shadow-2xs">
+        <div className="bg-gradient-to-br from-[#FAF8F5] via-white to-[#F6F2EB] border border-[#E8DFC8] rounded-2xl p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           
           {/* Plan Info */}
           <div className="space-y-1.5 flex-1">
@@ -152,8 +187,23 @@ export const JusticePlanSearch: React.FC<JusticePlanSearchProps> = ({
               </h2>
             </div>
             
+            <p className="text-xs text-gray-700 font-medium flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#A57F2C] shrink-0" />
+              <span><strong>Tipo:</strong> {selectedPlan.targetPeoples}</span>
+            </p>
+
+            <div className="flex items-center gap-3 text-[11px] text-gray-500 pt-0.5 flex-wrap">
+              {selectedPlan.statesCovered?.length ? <span className="flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-[#611232]" />
+                <strong>Cobertura:</strong> {selectedPlan.statesCovered.join(', ')}
+              </span> : null}
+              {selectedPlan.region ? <span><strong>Región:</strong> {selectedPlan.region}</span> : null}
+            </div>
           </div>
 
+          <div className="text-xs font-semibold text-[#002F2A] border-t lg:border-t-0 pt-3 lg:pt-0 border-[#E8DFC8]/60 shrink-0">
+            {selectedPlan.status}
+          </div>
 
         </div>
 
