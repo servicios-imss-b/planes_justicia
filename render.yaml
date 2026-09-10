@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: planes-justicia-servicios-imss-b-pptx
+    runtime: python
+    plan: free
+    rootDir: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn pptx_api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
